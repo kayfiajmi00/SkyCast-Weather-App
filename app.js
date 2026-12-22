@@ -9,6 +9,7 @@ let currentWeather = null;
 let currentLocation = null;
 let currentUnit = "celsius";
 let chartData = null;
+let latestRequestId = 0;
 
 const weatherCodes = {
     0: ["Clear Sky", "☀️"],
@@ -236,38 +237,44 @@ $("f").addEventListener("submit", async (event) => {
 });
 
 async function searchCity(city) {
+    const loaded = await loadDashboard(async () => {
+        const result = await getCoordinates(city);
+
+        return {
+            name: result.name,
+            country: result.country || "",
+            latitude: result.latitude,
+            longitude: result.longitude
+        };
+    }, "Searching weather information...");
+
+    if (loaded) saveRecentCity(currentLocation.name);
+}
+
+async function loadDashboard(resolveLocation, message) {
+    const requestId = ++latestRequestId;
+    const isStale = () => requestId !== latestRequestId;
+
     setLoading(true);
-    showMessage("Searching weather information...");
+    showMessage(message);
 
     try {
-        const location = await getCoordinates(city);
+        const location = await resolveLocation();
 
-        const weather = await getWeather(
-            location.latitude,
-            location.longitude
-        );
+        if (isStale()) return false;
 
-        currentLocation = {
-            name: location.name,
-            country: location.country || "",
-            latitude: location.latitude,
-            longitude: location.longitude
-        };
+        const [weather, air] = await Promise.all([
+            getWeather(location.latitude, location.longitude),
+            getAirQuality(location.latitude, location.longitude)
+        ]);
 
+        if (isStale()) return false;
+
+        currentLocation = location;
         currentWeather = weather;
-
-        const air = await getAirQuality(
-            location.latitude,
-            location.longitude
-        );
 
         renderDashboard(weather);
         renderAirQuality(air);
-
-        $("dashboardTitle").textContent =
-            `${location.name}, ${location.country || "Unknown location"}`;
-
-        saveRecentCity(location.name);
 
         $("dashboard").classList.remove("hidden");
         $("welcomePanel").classList.add("hidden");
@@ -279,10 +286,13 @@ async function searchCity(city) {
             block: "start"
         });
 
+        return true;
     } catch (error) {
-        showMessage(error.message, true);
+        if (!isStale()) showMessage(error.message, true);
+
+        return false;
     } finally {
-        setLoading(false);
+        if (!isStale()) setLoading(false);
     }
 }
 
@@ -293,7 +303,6 @@ function setLoading(loading) {
     const spinner = $("searchSpinner");
     const buttonText = $("searchBtnText");
 
-    button.disabled = loading;
     button.setAttribute("aria-busy", loading ? "true" : "false");
 
     spinner.classList.toggle("hidden", !loading);
@@ -342,7 +351,7 @@ function renderDashboard(data) {
     prepareChart(data);
 
     $("dashboardTitle").textContent =
-        `${currentLocation.name}, ${currentLocation.country}`;
+        [currentLocation.name, currentLocation.country].filter(Boolean).join(", ");
 }
 
 /* ---------- SUNRISE & SUNSET ---------- */
@@ -756,62 +765,38 @@ document.querySelectorAll(".city-chip[data-city]").forEach(button => {
 
 /* ---------- CURRENT LOCATION ---------- */
 
-$("locationBtn").addEventListener("click", () => {
-    if (!navigator.geolocation) {
-        showMessage("Your browser does not support location services.", true);
-        return;
-    }
+const locationErrors = {
+    1: "Location permission denied. Please allow location access.",
+    2: "Your location is currently unavailable. Please try again.",
+    3: "Finding your location took too long. Please try again."
+};
 
-    showMessage("Getting your location...");
-
-    navigator.geolocation.getCurrentPosition(
-        async position => {
-            const latitude = position.coords.latitude;
-            const longitude = position.coords.longitude;
-
-            try {
-                setLoading(true);
-
-                const weather = await getWeather(latitude, longitude);
-                const air = await getAirQuality(latitude, longitude);
-
-                currentLocation = {
-                    name: "My Location",
-                    country: "Local area",
-                    latitude,
-                    longitude
-                };
-
-                currentWeather = weather;
-
-                renderDashboard(weather);
-                renderAirQuality(air);
-
-                $("dashboard").classList.remove("hidden");
-                $("welcomePanel").classList.add("hidden");
-
-                $("dashboardTitle").textContent = "My Location";
-                showMessage("");
-
-                $("dashboard").scrollIntoView({
-                    behavior: "smooth",
-                    block: "start"
-                });
-
-            } catch (error) {
-                showMessage(error.message, true);
-            } finally {
-                setLoading(false);
-            }
-        },
-
-        () => {
-            showMessage(
-                "Location permission denied. Please allow location access.",
-                true
-            );
+function getCurrentPosition() {
+    return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+            reject(new Error("Your browser does not support location services."));
+            return;
         }
-    );
+
+        navigator.geolocation.getCurrentPosition(
+            resolve,
+            error => reject(new Error(locationErrors[error.code] || locationErrors[2])),
+            { timeout: 10000, maximumAge: 300000 }
+        );
+    });
+}
+
+$("locationBtn").addEventListener("click", () => {
+    loadDashboard(async () => {
+        const { coords } = await getCurrentPosition();
+
+        return {
+            name: "My Location",
+            country: "",
+            latitude: coords.latitude,
+            longitude: coords.longitude
+        };
+    }, "Getting your location...");
 });
 
 /* ---------- INITIAL ---------- */

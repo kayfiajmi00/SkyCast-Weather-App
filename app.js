@@ -9,6 +9,7 @@ let currentWeather = null;
 let currentLocation = null;
 let currentUnit = "celsius";
 let chartData = null;
+let latestRequestId = 0;
 
 const weatherCodes = {
     0: ["Clear Sky", "☀️"],
@@ -137,6 +138,7 @@ function applyTheme(isDark) {
 
     themeBtn.textContent = isDark ? "☀" : "☾";
     themeBtn.title = isDark ? "Switch to light mode" : "Switch to dark mode";
+    themeBtn.setAttribute("aria-label", themeBtn.title);
 
     localStorage.setItem("skycast-theme", isDark ? "dark" : "light");
 
@@ -156,25 +158,40 @@ themeBtn.addEventListener("click", () => {
 $("unitBtn").addEventListener("click", () => {
     currentUnit = currentUnit === "celsius" ? "fahrenheit" : "celsius";
 
-    $("unitBtn").textContent = currentUnit === "celsius" ? "°C" : "°F";
+    const unitBtn = $("unitBtn");
+    unitBtn.textContent = currentUnit === "celsius" ? "°C" : "°F";
+    unitBtn.title = currentUnit === "celsius" ? "Switch to Fahrenheit" : "Switch to Celsius";
+    unitBtn.setAttribute("aria-label", unitBtn.title);
 
     if (currentWeather) {
         renderDashboard(currentWeather);
     }
 });
 
+/* ---------- API REQUESTS ---------- */
+
+async function fetchJson(url, errorMessage) {
+    let response;
+
+    try {
+        response = await fetch(url);
+    } catch (error) {
+        throw new Error("Network error. Check your connection and try again.");
+    }
+
+    if (!response.ok) {
+        throw new Error(errorMessage);
+    }
+
+    return response.json();
+}
+
 /* ---------- GEOCODING ---------- */
 
 async function getCoordinates(city) {
     const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`;
 
-    const response = await fetch(url);
-
-    if (!response.ok) {
-        throw new Error("Could not search for this city.");
-    }
-
-    const data = await response.json();
+    const data = await fetchJson(url, "Could not search for this city.");
 
     if (!data.results || data.results.length === 0) {
         throw new Error("City not found. Please try another city.");
@@ -194,13 +211,7 @@ async function getWeather(latitude, longitude) {
         `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,wind_speed_10m_max` +
         `&timezone=auto&forecast_days=7`;
 
-    const response = await fetch(weatherURL);
-
-    if (!response.ok) {
-        throw new Error("Weather data could not be loaded.");
-    }
-
-    return await response.json();
+    return fetchJson(weatherURL, "Weather data could not be loaded.");
 }
 
 /* ---------- AIR QUALITY API ---------- */
@@ -236,38 +247,44 @@ $("f").addEventListener("submit", async (event) => {
 });
 
 async function searchCity(city) {
+    const loaded = await loadDashboard(async () => {
+        const result = await getCoordinates(city);
+
+        return {
+            name: result.name,
+            country: result.country || "",
+            latitude: result.latitude,
+            longitude: result.longitude
+        };
+    }, "Searching weather information...");
+
+    if (loaded) saveRecentCity(currentLocation.name);
+}
+
+async function loadDashboard(resolveLocation, message) {
+    const requestId = ++latestRequestId;
+    const isStale = () => requestId !== latestRequestId;
+
     setLoading(true);
-    showMessage("Searching weather information...");
+    showMessage(message);
 
     try {
-        const location = await getCoordinates(city);
+        const location = await resolveLocation();
 
-        const weather = await getWeather(
-            location.latitude,
-            location.longitude
-        );
+        if (isStale()) return false;
 
-        currentLocation = {
-            name: location.name,
-            country: location.country || "",
-            latitude: location.latitude,
-            longitude: location.longitude
-        };
+        const [weather, air] = await Promise.all([
+            getWeather(location.latitude, location.longitude),
+            getAirQuality(location.latitude, location.longitude)
+        ]);
 
+        if (isStale()) return false;
+
+        currentLocation = location;
         currentWeather = weather;
-
-        const air = await getAirQuality(
-            location.latitude,
-            location.longitude
-        );
 
         renderDashboard(weather);
         renderAirQuality(air);
-
-        $("dashboardTitle").textContent =
-            `${location.name}, ${location.country || "Unknown location"}`;
-
-        saveRecentCity(location.name);
 
         $("dashboard").classList.remove("hidden");
         $("welcomePanel").classList.add("hidden");
@@ -279,10 +296,13 @@ async function searchCity(city) {
             block: "start"
         });
 
+        return true;
     } catch (error) {
-        showMessage(error.message, true);
+        if (!isStale()) showMessage(error.message, true);
+
+        return false;
     } finally {
-        setLoading(false);
+        if (!isStale()) setLoading(false);
     }
 }
 
@@ -293,7 +313,6 @@ function setLoading(loading) {
     const spinner = $("searchSpinner");
     const buttonText = $("searchBtnText");
 
-    button.disabled = loading;
     button.setAttribute("aria-busy", loading ? "true" : "false");
 
     spinner.classList.toggle("hidden", !loading);
@@ -318,8 +337,8 @@ function renderDashboard(data) {
 
     $("currentCity").textContent = currentLocation.name;
 
-    $("currentDate").textContent = new Date().toLocaleDateString(
-        "en-US",
+    $("currentDate").textContent = formatDay(
+        current.time.slice(0, 10),
         { weekday: "long", day: "numeric", month: "long" }
     );
 
@@ -342,7 +361,7 @@ function renderDashboard(data) {
     prepareChart(data);
 
     $("dashboardTitle").textContent =
-        `${currentLocation.name}, ${currentLocation.country}`;
+        [currentLocation.name, currentLocation.country].filter(Boolean).join(", ");
 }
 
 /* ---------- SUNRISE & SUNSET ---------- */
@@ -351,14 +370,26 @@ function renderSun(data) {
     const sunrise = data.daily.sunrise[0];
     const sunset = data.daily.sunset[0];
 
-    $("sunrise").textContent = formatTime(sunrise);
-    $("sunset").textContent = formatTime(sunset);
-
     const sunriseDate = new Date(sunrise);
     const sunsetDate = new Date(sunset);
     const now = new Date(data.current.time);
 
     const duration = (sunsetDate - sunriseDate) / 3600000;
+
+    if (duration <= 0 || duration >= 24) {
+        const isPolarDay = duration >= 24;
+
+        $("sunrise").textContent = "--:--";
+        $("sunset").textContent = "--:--";
+        $("daylightDuration").textContent = isPolarDay
+            ? "Polar day: the sun does not set today"
+            : "Polar night: the sun does not rise today";
+        $("sunProgress").style.width = isPolarDay ? "100%" : "0%";
+        return;
+    }
+
+    $("sunrise").textContent = formatTime(sunrise);
+    $("sunset").textContent = formatTime(sunset);
 
     const hours = Math.floor(duration);
     const minutes = Math.round((duration - hours) * 60);
@@ -756,62 +787,38 @@ document.querySelectorAll(".city-chip[data-city]").forEach(button => {
 
 /* ---------- CURRENT LOCATION ---------- */
 
-$("locationBtn").addEventListener("click", () => {
-    if (!navigator.geolocation) {
-        showMessage("Your browser does not support location services.", true);
-        return;
-    }
+const locationErrors = {
+    1: "Location permission denied. Please allow location access.",
+    2: "Your location is currently unavailable. Please try again.",
+    3: "Finding your location took too long. Please try again."
+};
 
-    showMessage("Getting your location...");
-
-    navigator.geolocation.getCurrentPosition(
-        async position => {
-            const latitude = position.coords.latitude;
-            const longitude = position.coords.longitude;
-
-            try {
-                setLoading(true);
-
-                const weather = await getWeather(latitude, longitude);
-                const air = await getAirQuality(latitude, longitude);
-
-                currentLocation = {
-                    name: "My Location",
-                    country: "Local area",
-                    latitude,
-                    longitude
-                };
-
-                currentWeather = weather;
-
-                renderDashboard(weather);
-                renderAirQuality(air);
-
-                $("dashboard").classList.remove("hidden");
-                $("welcomePanel").classList.add("hidden");
-
-                $("dashboardTitle").textContent = "My Location";
-                showMessage("");
-
-                $("dashboard").scrollIntoView({
-                    behavior: "smooth",
-                    block: "start"
-                });
-
-            } catch (error) {
-                showMessage(error.message, true);
-            } finally {
-                setLoading(false);
-            }
-        },
-
-        () => {
-            showMessage(
-                "Location permission denied. Please allow location access.",
-                true
-            );
+function getCurrentPosition() {
+    return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+            reject(new Error("Your browser does not support location services."));
+            return;
         }
-    );
+
+        navigator.geolocation.getCurrentPosition(
+            resolve,
+            error => reject(new Error(locationErrors[error.code] || locationErrors[2])),
+            { timeout: 10000, maximumAge: 300000 }
+        );
+    });
+}
+
+$("locationBtn").addEventListener("click", () => {
+    loadDashboard(async () => {
+        const { coords } = await getCurrentPosition();
+
+        return {
+            name: "My Location",
+            country: "",
+            latitude: coords.latitude,
+            longitude: coords.longitude
+        };
+    }, "Getting your location...");
 });
 
 /* ---------- INITIAL ---------- */

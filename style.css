@@ -359,9 +359,9 @@ body:not(.dark) .hero.weather-thunder p {
     box-shadow: 0 7px 18px rgba(67,136,245,.25);
 }
 
-.search-box button:disabled {
+.search-box button[aria-busy="true"] {
     opacity: .75;
-    cursor: wait;
+    cursor: progress;
     transform: none;
     box-shadow: none;
 }
@@ -469,6 +469,7 @@ body:not(.dark) .hero.weather-thunder p {
 
 #dashboard {
     display: grid;
+    scroll-margin-top: 95px;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     gap: 17px;
     padding-bottom: 55px;

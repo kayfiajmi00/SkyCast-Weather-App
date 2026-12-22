@@ -28,8 +28,8 @@
                 LIVE WEATHER
             </span>
 
-            <button id="unitBtn" class="icon-button" title="Change temperature unit">°C</button>
-            <button id="themeBtn" class="icon-button" title="Toggle dark mode">☾</button>
+            <button id="unitBtn" class="icon-button" title="Switch to Fahrenheit" aria-label="Switch to Fahrenheit">°C</button>
+            <button id="themeBtn" class="icon-button" title="Switch to dark mode" aria-label="Switch to dark mode">☾</button>
         </div>
     </div>
 </header>
@@ -60,6 +60,7 @@
             <input
                 type="text"
                 id="q"
+                aria-label="Search for a city"
                 placeholder="Search city, e.g. Dhaka, London..."
                 autocomplete="off"
                 required
@@ -191,7 +192,7 @@
                 <span>Hourly temperature forecast</span>
                 <strong id="chartRange">--° / --°</strong>
             </div>
-            <canvas id="tempChart"></canvas>
+            <canvas id="tempChart" role="img" aria-label="Temperature chart for the next 24 hours"></canvas>
             <div id="chartLabels" class="chart-labels"></div>
         </article>
 

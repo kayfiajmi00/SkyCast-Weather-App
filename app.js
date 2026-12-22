@@ -364,14 +364,26 @@ function renderSun(data) {
     const sunrise = data.daily.sunrise[0];
     const sunset = data.daily.sunset[0];
 
-    $("sunrise").textContent = formatTime(sunrise);
-    $("sunset").textContent = formatTime(sunset);
-
     const sunriseDate = new Date(sunrise);
     const sunsetDate = new Date(sunset);
     const now = new Date(data.current.time);
 
     const duration = (sunsetDate - sunriseDate) / 3600000;
+
+    if (duration <= 0 || duration >= 24) {
+        const isPolarDay = duration >= 24;
+
+        $("sunrise").textContent = "--:--";
+        $("sunset").textContent = "--:--";
+        $("daylightDuration").textContent = isPolarDay
+            ? "Polar day: the sun does not set today"
+            : "Polar night: the sun does not rise today";
+        $("sunProgress").style.width = isPolarDay ? "100%" : "0%";
+        return;
+    }
+
+    $("sunrise").textContent = formatTime(sunrise);
+    $("sunset").textContent = formatTime(sunset);
 
     const hours = Math.floor(duration);
     const minutes = Math.round((duration - hours) * 60);

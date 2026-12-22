@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f4f7fc">
+    <title>SkyCast | Weather Dashboard</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header class="topbar">
+    <div class="container header-content">
+        <a href="#" class="logo">
+            <span class="logo-icon">☀</span>
+            SkyCast
+        </a>
+
+        <div class="header-right">
+            <span class="live-status">
+                <span class="live-dot"></span>
+                LIVE WEATHER
+            </span>
+
+            <button id="unitBtn" class="icon-button" title="Change temperature unit">°C</button>
+            <button id="themeBtn" class="icon-button" title="Toggle dark mode">☾</button>
+        </div>
+    </div>
+</header>
+
+<main class="container">
+
+    <!-- HERO -->
+    <section class="hero">
+        <div class="hero-content">
+            <span class="eyebrow">YOUR WEATHER COMPANION</span>
+            <h1>Weather, beautifully<br>understood.</h1>
+            <p>Real-time weather updates and forecasts for anywhere in the world.</p>
+        </div>
+
+        <div class="hero-sky" aria-hidden="true">
+            <span class="hero-sun">☀</span>
+            <span class="hero-moon">☾</span>
+            <span class="hero-cloud cloud-one">☁</span>
+            <span class="hero-cloud cloud-two">☁</span>
+        </div>
+    </section>
+
+    <!-- SEARCH -->
+    <section class="search-section">
+        <form id="f" class="search-box">
+            <span class="search-icon">⌕</span>
+
+            <input
+                type="text"
+                id="q"
+                placeholder="Search city, e.g. Dhaka, London..."
+                autocomplete="off"
+                required
+            >
+
+            <button type="submit" id="searchBtn">
+                <span id="searchSpinner" class="loading-spinner hidden" aria-hidden="true"></span>
+                <span id="searchBtnText">Search</span>
+            </button>
+        </form>
+
+        <div class="search-extra">
+            <button id="locationBtn" class="location-button">
+                <span>◎</span> Use my location
+            </button>
+            <p id="msg" class="message" aria-live="polite"></p>
+        </div>
+
+        <div class="popular-row">
+            <span>Popular:</span>
+            <button class="city-chip" data-city="Dhaka">Dhaka</button>
+            <button class="city-chip" data-city="London">London</button>
+            <button class="city-chip" data-city="New York">New York</button>
+            <button class="city-chip" data-city="Tokyo">Tokyo</button>
+            <button class="city-chip" data-city="Dubai">Dubai</button>
+        </div>
+
+        <div id="recentRow" class="recent-row hidden">
+            <span>Recent:</span>
+            <div id="recentCities" class="recent-cities"></div>
+        </div>
+    </section>
+
+    <!-- WELCOME -->
+    <section id="welcomePanel" class="welcome-panel">
+        <div class="welcome-icon">🌤️</div>
+        <h2>Discover the weather around you</h2>
+        <p>Search for a city to explore its current weather, hourly forecast, air quality and more.</p>
+    </section>
+
+    <!-- DASHBOARD -->
+    <section id="dashboard" class="hidden">
+
+        <div class="dashboard-topline">
+            <div>
+                <span class="eyebrow">WEATHER OVERVIEW</span>
+                <h2 id="dashboardTitle">Dhaka, Bangladesh</h2>
+                <p id="updatedAt">Current weather information</p>
+            </div>
+
+            <div class="live-badge">
+                <span class="live-dot"></span>
+                LIVE
+            </div>
+        </div>
+
+        <div class="main-grid">
+
+            <article id="now" class="panel current-card">
+                <div class="current-top">
+                    <div>
+                        <span class="card-label">CURRENT WEATHER</span>
+                        <h3 id="currentCity">Dhaka</h3>
+                        <p id="currentDate">Today</p>
+                    </div>
+                    <span id="currentIcon" class="big-weather-icon">☀️</span>
+                </div>
+
+                <div class="temperature-row">
+                    <div>
+                        <div id="currentTemp" class="temperature">--°</div>
+                        <p id="weatherDescription">Loading weather...</p>
+                    </div>
+
+                    <div class="feels-like">
+                        <span>FEELS LIKE</span>
+                        <strong id="feelsLike">--°</strong>
+                    </div>
+                </div>
+
+                <div class="current-bottom">
+                    <span>↓ <strong id="tempLow">--°</strong> Low</span>
+                    <span>↑ <strong id="tempHigh">--°</strong> High</span>
+                    <span>Humidity <strong id="humidity">--%</strong></span>
+                </div>
+            </article>
+
+            <article id="sunInfo" class="panel sun-card">
+                <div class="card-heading">
+                    <div>
+                        <span class="card-label">DAYLIGHT</span>
+                        <h3>Sunrise & Sunset</h3>
+                    </div>
+                    <span class="heading-icon">🌅</span>
+                </div>
+
+                <div class="sun-times">
+                    <div class="sun-time">
+                        <span class="sun-symbol">🌄</span>
+                        <span class="muted">SUNRISE</span>
+                        <strong id="sunrise">--:--</strong>
+                    </div>
+
+                    <div class="sun-time">
+                        <span class="sun-symbol">🌇</span>
+                        <span class="muted">SUNSET</span>
+                        <strong id="sunset">--:--</strong>
+                    </div>
+                </div>
+
+                <div class="sun-track">
+                    <div id="sunProgress" class="sun-progress"></div>
+                </div>
+
+                <p id="daylightDuration" class="daylight-text">Daylight duration: --</p>
+            </article>
+        </div>
+
+        <div class="section-heading" id="chartHeading">
+            <div>
+                <span class="card-label">TEMPERATURE TREND</span>
+                <h3>Next 24 Hours</h3>
+            </div>
+            <span class="heading-icon">📈</span>
+        </div>
+
+        <article class="panel chart-panel">
+            <div class="chart-summary">
+                <span>Hourly temperature forecast</span>
+                <strong id="chartRange">--° / --°</strong>
+            </div>
+            <canvas id="tempChart"></canvas>
+            <div id="chartLabels" class="chart-labels"></div>
+        </article>
+
+        <div class="section-heading" id="hourlyHeading">
+            <div>
+                <span class="card-label">PLAN YOUR DAY</span>
+                <h3>Hourly Forecast</h3>
+            </div>
+            <span class="heading-icon">🕒</span>
+        </div>
+
+        <section id="hourly" class="hourly-grid"></section>
+
+        <div class="section-heading" id="highlightsHeading">
+            <div>
+                <span class="card-label">WEATHER DETAILS</span>
+                <h3>Today's Highlights</h3>
+            </div>
+            <span class="heading-icon">✦</span>
+        </div>
+
+        <section id="highlights" class="highlights-grid"></section>
+
+        <div class="section-heading" id="airHeading">
+            <div>
+                <span class="card-label">ENVIRONMENT</span>
+                <h3>Air Quality</h3>
+            </div>
+            <span class="heading-icon">🍃</span>
+        </div>
+
+        <section id="airInfo" class="panel air-card">
+            <div id="airContent">
+                <p>Loading air quality information...</p>
+            </div>
+        </section>
+
+        <div class="section-heading" id="forecastHeading">
+            <div>
+                <span class="card-label">THE WEEK AHEAD</span>
+                <h3>7-Day Forecast</h3>
+            </div>
+            <span class="heading-icon">📅</span>
+        </div>
+
+        <section id="days" class="forecast-grid"></section>
+
+    </section>
+</main>
+
+<footer>
+    <div class="container footer-content">
+        <p>☀ SkyCast</p>
+        <span>Weather data powered by Open-Meteo</span>
+    </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

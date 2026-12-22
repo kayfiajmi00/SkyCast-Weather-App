@@ -594,8 +594,14 @@ function prepareChart(data) {
         `${displayTemp(Math.min(...values))} / ${displayTemp(Math.max(...values))}`;
 
     $("chartLabels").innerHTML = chartData.times
-        .filter((_, i) => i % 4 === 0)
-        .map(time => `<span>${formatTime(time)}</span>`)
+        .map((time, i) => {
+            if (i % 4 !== 0) return "";
+
+            const position = i / Math.max(chartData.times.length - 1, 1);
+            const label = new Date(time).toLocaleTimeString([], { hour: "numeric" });
+
+            return `<span style="--position:${position}">${label}</span>`;
+        })
         .join("");
 
     requestAnimationFrame(drawChart);

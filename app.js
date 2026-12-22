@@ -318,8 +318,8 @@ function renderDashboard(data) {
 
     $("currentCity").textContent = currentLocation.name;
 
-    $("currentDate").textContent = new Date().toLocaleDateString(
-        "en-US",
+    $("currentDate").textContent = formatDay(
+        current.time.slice(0, 10),
         { weekday: "long", day: "numeric", month: "long" }
     );
 

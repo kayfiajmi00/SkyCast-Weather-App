@@ -446,7 +446,7 @@ function renderHighlights(data) {
         {
             icon: "☀️",
             name: "UV Index",
-            value: daily.uv_index_max[0],
+            value: daily.uv_index_max[0]?.toFixed(1) ?? "--",
             detail: "Today's maximum UV"
         },
         {
@@ -464,7 +464,7 @@ function renderHighlights(data) {
         {
             icon: "👁️",
             name: "Visibility",
-            value: hourly.visibility[index] !== undefined
+            value: hourly.visibility[index] != null
                 ? `${(hourly.visibility[index] / 1000).toFixed(1)} km`
                 : "--",
             detail: "Estimated visibility"

@@ -168,18 +168,30 @@ $("unitBtn").addEventListener("click", () => {
     }
 });
 
+/* ---------- API REQUESTS ---------- */
+
+async function fetchJson(url, errorMessage) {
+    let response;
+
+    try {
+        response = await fetch(url);
+    } catch (error) {
+        throw new Error("Network error. Check your connection and try again.");
+    }
+
+    if (!response.ok) {
+        throw new Error(errorMessage);
+    }
+
+    return response.json();
+}
+
 /* ---------- GEOCODING ---------- */
 
 async function getCoordinates(city) {
     const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`;
 
-    const response = await fetch(url);
-
-    if (!response.ok) {
-        throw new Error("Could not search for this city.");
-    }
-
-    const data = await response.json();
+    const data = await fetchJson(url, "Could not search for this city.");
 
     if (!data.results || data.results.length === 0) {
         throw new Error("City not found. Please try another city.");
@@ -199,13 +211,7 @@ async function getWeather(latitude, longitude) {
         `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,wind_speed_10m_max` +
         `&timezone=auto&forecast_days=7`;
 
-    const response = await fetch(weatherURL);
-
-    if (!response.ok) {
-        throw new Error("Weather data could not be loaded.");
-    }
-
-    return await response.json();
+    return fetchJson(weatherURL, "Weather data could not be loaded.");
 }
 
 /* ---------- AIR QUALITY API ---------- */

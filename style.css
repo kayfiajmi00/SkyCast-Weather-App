@@ -303,6 +303,7 @@ body:not(.dark) .hero.weather-thunder p {
 .search-section { margin-bottom: 32px; }
 
 .search-box {
+    position: relative;
     max-width: 780px;
     display: flex;
     align-items: center;
@@ -359,11 +360,40 @@ body:not(.dark) .hero.weather-thunder p {
     box-shadow: 0 7px 18px rgba(67,136,245,.25);
 }
 
-.search-box button:disabled {
+.search-box button[aria-busy="true"] {
     opacity: .75;
-    cursor: wait;
+    cursor: progress;
     transform: none;
     box-shadow: none;
+}
+
+/* CITY SUGGESTIONS */
+
+.suggestions {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    z-index: 10;
+    padding: 6px;
+    list-style: none;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+}
+
+.suggestion {
+    padding: 11px 13px;
+    border-radius: 9px;
+    font-size: .88rem;
+    cursor: pointer;
+}
+
+.suggestion:hover,
+.suggestion[aria-selected="true"] {
+    background: var(--card-soft);
+    color: var(--blue);
 }
 
 /* LOADING SPINNER */
@@ -469,6 +499,7 @@ body:not(.dark) .hero.weather-thunder p {
 
 #dashboard {
     display: grid;
+    scroll-margin-top: 95px;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     gap: 17px;
     padding-bottom: 55px;

@@ -4,7 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f4f7fc">
+    <meta name="description" content="Live weather, hourly and 7-day forecasts, and air quality for cities around the world.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="SkyCast | Weather Dashboard">
+    <meta property="og:description" content="Live weather, hourly and 7-day forecasts, and air quality for cities around the world.">
     <title>SkyCast | Weather Dashboard</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌤️</text></svg>">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,8 +33,8 @@
                 LIVE WEATHER
             </span>
 
-            <button id="unitBtn" class="icon-button" title="Change temperature unit">°C</button>
-            <button id="themeBtn" class="icon-button" title="Toggle dark mode">☾</button>
+            <button id="unitBtn" class="icon-button" title="Switch to Fahrenheit" aria-label="Switch to Fahrenheit">°C</button>
+            <button id="themeBtn" class="icon-button" title="Switch to dark mode" aria-label="Switch to dark mode">☾</button>
         </div>
     </div>
 </header>
@@ -60,8 +65,13 @@
             <input
                 type="text"
                 id="q"
+                aria-label="Search for a city"
                 placeholder="Search city, e.g. Dhaka, London..."
                 autocomplete="off"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded="false"
+                aria-controls="suggestions"
                 required
             >
 
@@ -69,6 +79,8 @@
                 <span id="searchSpinner" class="loading-spinner hidden" aria-hidden="true"></span>
                 <span id="searchBtnText">Search</span>
             </button>
+
+            <ul id="suggestions" class="suggestions hidden" role="listbox" aria-label="City suggestions"></ul>
         </form>
 
         <div class="search-extra">
@@ -191,7 +203,7 @@
                 <span>Hourly temperature forecast</span>
                 <strong id="chartRange">--° / --°</strong>
             </div>
-            <canvas id="tempChart"></canvas>
+            <canvas id="tempChart" role="img" aria-label="Temperature chart for the next 24 hours"></canvas>
             <div id="chartLabels" class="chart-labels"></div>
         </article>
 

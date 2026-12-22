@@ -138,6 +138,7 @@ function applyTheme(isDark) {
 
     themeBtn.textContent = isDark ? "☀" : "☾";
     themeBtn.title = isDark ? "Switch to light mode" : "Switch to dark mode";
+    themeBtn.setAttribute("aria-label", themeBtn.title);
 
     localStorage.setItem("skycast-theme", isDark ? "dark" : "light");
 
@@ -157,7 +158,10 @@ themeBtn.addEventListener("click", () => {
 $("unitBtn").addEventListener("click", () => {
     currentUnit = currentUnit === "celsius" ? "fahrenheit" : "celsius";
 
-    $("unitBtn").textContent = currentUnit === "celsius" ? "°C" : "°F";
+    const unitBtn = $("unitBtn");
+    unitBtn.textContent = currentUnit === "celsius" ? "°C" : "°F";
+    unitBtn.title = currentUnit === "celsius" ? "Switch to Fahrenheit" : "Switch to Celsius";
+    unitBtn.setAttribute("aria-label", unitBtn.title);
 
     if (currentWeather) {
         renderDashboard(currentWeather);
